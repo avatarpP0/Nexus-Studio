@@ -1,0 +1,6 @@
+{
+  "name": "Nexus Studio",
+  "description": "Digital marketing and creative agency appointment booking platform with service packages, client stories, and instant calendar scheduling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

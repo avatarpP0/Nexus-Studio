@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  html[lang="ar"] body {
+    font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  }
+
+  html[lang="ar"] h1,
+  html[lang="ar"] h2,
+  html[lang="ar"] h3,
+  html[lang="ar"] h4 {
+    font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    letter-spacing: 0;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+/* Soft, trustworthy ambient surface gradients */
+.nexus-hero-wash {
+  background:
+    radial-gradient(ellipse 75% 55% at 18% 8%, rgba(219, 234, 254, 0.72) 0%, rgba(248, 250, 252, 0) 68%),
+    radial-gradient(ellipse 55% 48% at 88% 18%, rgba(224, 231, 255, 0.65) 0%, rgba(248, 250, 252, 0) 65%),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.nexus-booking-wash {
+  background:
+    radial-gradient(ellipse 65% 55% at 50% 0%, rgba(219, 234, 254, 0.45) 0%, rgba(248, 250, 252, 0) 70%),
+    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.nexus-accent-gradient {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 52%, #4338ca 100%);
+}
+
+.nexus-accent-gradient:hover {
+  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 52%, #3730a3 100%);
+}
+
+.nexus-soft-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+}
+
+.nexus-subtle-fade {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes nexus-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nexus-step-enter {
+  animation: nexus-step-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-step-enter {
+    animation: none;
+  }
+  .nexus-subtle-fade {
+    transition: none;
+  }
+}
