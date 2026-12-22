@@ -8,15 +8,17 @@ import {
   Clock,
   Copy,
   Loader2,
+  Printer,
   RefreshCw,
 } from 'lucide-react';
 import {
   AVAILABLE_TIME_SLOTS,
   SERVICES,
+  TIMEZONE_OPTIONS,
   downloadIcsFile,
   formatDateLong,
   formatPrice,
-  formatTimeDisplay,
+  formatSlotForTimezone,
   toDateKey,
   type Language,
   type ServicePackage,
@@ -64,6 +66,7 @@ export function BookingWidget({
     toDateKey(getNextAvailableWeekday()),
   );
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [selectedTimezone, setSelectedTimezone] = useState<string>('PT');
   const [bookedTimes, setBookedTimes] = useState<string[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [slotLoadError, setSlotLoadError] = useState<string | null>(null);
@@ -373,6 +376,27 @@ export function BookingWidget({
                       {formatDateLong(selectedDateKey, lang)}
                     </p>
 
+                    <div className="mb-3">
+                      <label
+                        htmlFor="nexus-timezone-select"
+                        className="sr-only"
+                      >
+                        {t.booking.timezoneLabel}
+                      </label>
+                      <select
+                        id="nexus-timezone-select"
+                        value={selectedTimezone}
+                        onChange={(e) => setSelectedTimezone(e.target.value)}
+                        className="w-full px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer min-h-[38px]"
+                      >
+                        {TIMEZONE_OPTIONS.map((tz) => (
+                          <option key={tz.id} value={tz.id}>
+                            {tz.label[lang]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     {loadingSlots ? (
                       <div className="flex-1 min-h-[200px] border border-slate-200 rounded-xl flex flex-col items-center justify-center gap-2 text-xs text-slate-500 bg-slate-50/60">
                         <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
@@ -412,7 +436,7 @@ export function BookingWidget({
                               }`}
                             >
                               <span className="tabular-nums">
-                                {formatTimeDisplay(slot, lang)}
+                                {formatSlotForTimezone(slot, selectedTimezone, lang)}
                               </span>
                               {isBooked && (
                                 <span className="text-[11px] no-underline font-normal text-slate-400">
@@ -434,7 +458,10 @@ export function BookingWidget({
 
                     <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-slate-500">
                       <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                      <span>{t.booking.timezoneNote}</span>
+                      <span>
+                        {TIMEZONE_OPTIONS.find((tz) => tz.id === selectedTimezone)?.label[lang] ??
+                          t.booking.timezoneNote}
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -677,7 +704,8 @@ export function BookingWidget({
                   <div>
                     <dt className="text-xs text-slate-500">{t.booking.summaryTime}</dt>
                     <dd className="mt-1 font-medium text-slate-900 tabular-nums">
-                      {formatTimeDisplay(confirmation.time, lang)} · PT
+                      {formatSlotForTimezone(confirmation.time, selectedTimezone, lang)} ·{' '}
+                      {selectedTimezone}
                     </dd>
                   </div>
                   <div>
@@ -688,7 +716,7 @@ export function BookingWidget({
                   </div>
                 </dl>
 
-                <div className="mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center gap-3">
+                <div className="nexus-no-print mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() =>
@@ -706,6 +734,15 @@ export function BookingWidget({
                   >
                     <CalendarPlus className="w-4 h-4" />
                     <span>{t.booking.downloadIcsBtn}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer min-h-[44px]"
+                  >
+                    <Printer className="w-4 h-4 text-slate-500" />
+                    <span>{t.booking.printBtn}</span>
                   </button>
 
                   <button
@@ -747,7 +784,7 @@ export function BookingWidget({
                 <dt className="text-xs text-slate-500">{t.booking.summaryTime}</dt>
                 <dd className="mt-1 font-medium text-slate-900 tabular-nums">
                   {selectedTime
-                    ? `${formatTimeDisplay(selectedTime, lang)} · PT`
+                    ? `${formatSlotForTimezone(selectedTime, selectedTimezone, lang)} · ${selectedTimezone}`
                     : t.booking.notSelected}
                 </dd>
               </div>

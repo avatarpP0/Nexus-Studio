@@ -11,8 +11,10 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { TopNav } from './components/TopNav';
 import { HeroSection } from './components/HeroSection';
 import { ServicesSection } from './components/ServicesSection';
+import { ProcessSection } from './components/ProcessSection';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { BookingWidget } from './components/BookingWidget';
+import { FaqSection } from './components/FaqSection';
 import { BookingsDrawer } from './components/BookingsDrawer';
 import { Footer } from './components/Footer';
 
@@ -103,6 +105,8 @@ export default function App() {
             onSelectService={handleSelectPackageFromCards}
           />
 
+          <ProcessSection lang={lang} t={t} />
+
           <TestimonialsSection lang={lang} t={t} />
 
           <BookingWidget
@@ -113,6 +117,8 @@ export default function App() {
             externalStepTrigger={stepJumpTrigger}
             onBookingCreated={() => setLocalRefreshKey((prev) => prev + 1)}
           />
+
+          <FaqSection lang={lang} t={t} />
         </main>
 
         <Footer

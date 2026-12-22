@@ -90,3 +90,27 @@
     transition: none;
   }
 }
+
+@media print {
+  header,
+  footer,
+  #services,
+  #process,
+  #testimonials,
+  #faq,
+  #top,
+  aside,
+  .nexus-no-print {
+    display: none !important;
+  }
+
+  #booking {
+    background: #ffffff !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+}

@@ -84,7 +84,19 @@ export interface Translations {
     copiedCodeBtn: string;
     downloadIcsBtn: string;
     bookAnotherBtn: string;
+    printBtn: string;
+    timezoneLabel: string;
     recentBookingNotice: string;
+  };
+  process: {
+    kicker: string;
+    heading: string;
+    subheading: string;
+  };
+  faq: {
+    kicker: string;
+    heading: string;
+    subheading: string;
   };
   footer: {
     tagline: string;
@@ -107,11 +119,15 @@ export interface Translations {
     cancelAction: string;
     completeAction: string;
     reopenAction: string;
+    statusAll: string;
     statusConfirmed: string;
     statusCompleted: string;
     statusCancelled: string;
+    searchPlaceholder: string;
+    exportCsvBtn: string;
     closeBtn: string;
     localHistoryTitle: string;
+    slotConflictRestore: string;
   };
 }
 
@@ -206,7 +222,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       copiedCodeBtn: 'Copied',
       downloadIcsBtn: 'Add to Calendar (.ics)',
       bookAnotherBtn: 'Book Another Session',
+      printBtn: 'Print Summary',
+      timezoneLabel: 'Time zone',
       recentBookingNotice: 'Saved in your browser history',
+    },
+    process: {
+      kicker: 'How We Work',
+      heading: 'A calm, predictable cadence from booking to launch.',
+      subheading:
+        'No sprawling retainers or vague timelines—every engagement follows three clear stages.',
+    },
+    faq: {
+      kicker: 'Questions',
+      heading: 'Before you reserve a slot.',
+      subheading:
+        'Straightforward answers about consultations, rescheduling, and global time zones.',
     },
     footer: {
       tagline: 'Thoughtful creative direction and performance marketing for modern teams.',
@@ -229,11 +259,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cancelAction: 'Cancel',
       completeAction: 'Mark Completed',
       reopenAction: 'Restore',
+      statusAll: 'All',
       statusConfirmed: 'Confirmed',
       statusCompleted: 'Completed',
       statusCancelled: 'Cancelled',
+      searchPlaceholder: 'Search name, email, or reference...',
+      exportCsvBtn: 'Export CSV',
       closeBtn: 'Close',
       localHistoryTitle: 'Saved on this device',
+      slotConflictRestore: 'That time slot has since been booked by another client.',
     },
   },
   ar: {
@@ -325,7 +359,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       copiedCodeBtn: 'تم النسخ',
       downloadIcsBtn: 'إضافة للتقويم (.ics)',
       bookAnotherBtn: 'حجز موعد آخر',
+      printBtn: 'طباعة الملخص',
+      timezoneLabel: 'المنطقة الزمنية',
       recentBookingNotice: 'محفوظ على هذا الجهاز',
+    },
+    process: {
+      kicker: 'منهجية العمل',
+      heading: 'وتيرة عمل هادئة وواضحة من الحجز حتى الإطلاق.',
+      subheading:
+        'دون تعقيد أو جداول زمنية غامضة؛ يتبع كل مشروع ثلاث مراحل محددة.',
+    },
+    faq: {
+      kicker: 'الأسئلة الشائعة',
+      heading: 'قبل حجز موعدك.',
+      subheading:
+        'إجابات مباشرة حول الجلسات الاستكشافية وإعادة الجدولة والمناطق الزمنية.',
     },
     footer: {
       tagline: 'توجيه إبداعي مدروس وتسويق أداء للفرق الحديثة.',
@@ -348,11 +396,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cancelAction: 'إلغاء',
       completeAction: 'تمت الجلسة',
       reopenAction: 'استعادة',
+      statusAll: 'الكل',
       statusConfirmed: 'مؤكد',
       statusCompleted: 'مكتمل',
       statusCancelled: 'ملغى',
+      searchPlaceholder: 'ابحث بالاسم أو البريد أو المرجع...',
+      exportCsvBtn: 'تصدير CSV',
       closeBtn: 'إغلاق',
       localHistoryTitle: 'محفوظة على هذا الجهاز',
+      slotConflictRestore: 'تم حجز هذا الوقت لاحقًا من عميل آخر.',
     },
   },
 };

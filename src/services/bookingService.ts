@@ -242,16 +242,47 @@ export async function fetchAllBookingsAdmin(): Promise<BookingRecord[]> {
 }
 
 export async function updateBookingStatus(
-  bookingId: string,
+  booking: Pick<BookingRecord, 'id' | 'date' | 'time' | 'serviceId' | 'slotId'>,
   status: BookingStatus,
+  syncSlotAsAdmin = false,
 ): Promise<void> {
-  const path = `bookings/${bookingId}`;
+  const path = `bookings/${booking.id}`;
   try {
-    await updateDoc(doc(db, 'bookings', bookingId), {
+    if (syncSlotAsAdmin && (status === 'cancelled' || status === 'confirmed')) {
+      const bookingRef = doc(db, 'bookings', booking.id);
+      const slotRef = doc(db, 'bookedSlots', booking.slotId);
+      await runTransaction(db, async (tx) => {
+        if (status === 'cancelled') {
+          tx.delete(slotRef);
+        } else {
+          const existingSlot = await tx.get(slotRef);
+          if (existingSlot.exists()) {
+            throw new Error('SLOT_ALREADY_BOOKED');
+          }
+          tx.set(slotRef, {
+            date: booking.date,
+            time: booking.time,
+            serviceId: booking.serviceId,
+            status: 'booked',
+            createdAt: serverTimestamp(),
+          });
+        }
+        tx.update(bookingRef, {
+          status,
+          updatedAt: serverTimestamp(),
+        });
+      });
+      return;
+    }
+
+    await updateDoc(doc(db, 'bookings', booking.id), {
       status,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
+    if (error instanceof Error && error.message === 'SLOT_ALREADY_BOOKED') {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }

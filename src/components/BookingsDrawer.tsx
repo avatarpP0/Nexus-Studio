@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Loader2, LogOut, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Download, Loader2, LogOut, Search, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import {
+  SERVICES,
+  exportBookingsToCsv,
   formatDateLong,
   formatPrice,
   formatTimeDisplay,
@@ -47,8 +49,11 @@ export function BookingsDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | BookingStatus>('all');
 
   const adminActive = isStudioAdmin(user);
+  const isAdminView = mode === 'admin' && adminActive;
 
   useEffect(() => {
     if (!open) return;
@@ -66,10 +71,9 @@ export function BookingsDrawer({
       setLoading(true);
       setError(null);
       try {
-        const list =
-          mode === 'admin' && adminActive
-            ? await fetchAllBookingsAdmin()
-            : await fetchMyBookings(user.uid);
+        const list = isAdminView
+          ? await fetchAllBookingsAdmin()
+          : await fetchMyBookings(user.uid);
         if (!cancelled) setBookings(list);
       } catch {
         if (!cancelled) setError(t.booking.errorGeneric);
@@ -82,20 +86,46 @@ export function BookingsDrawer({
     return () => {
       cancelled = true;
     };
-  }, [open, user, mode, adminActive, t.booking.errorGeneric]);
+  }, [open, user, isAdminView, t.booking.errorGeneric]);
+
+  const filteredBookings = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return bookings.filter((b) => {
+      if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        b.bookingCode.toLowerCase().includes(q) ||
+        b.clientName.toLowerCase().includes(q) ||
+        b.clientEmail.toLowerCase().includes(q) ||
+        b.company.toLowerCase().includes(q)
+      );
+    });
+  }, [bookings, searchQuery, statusFilter]);
 
   if (!open) return null;
 
-  const handleStatusChange = async (id: string, nextStatus: BookingStatus) => {
-    setUpdatingId(id);
+  const getLocalizedServiceName = (serviceId: string, fallback: string) =>
+    SERVICES.find((s) => s.id === serviceId)?.name[lang] ?? fallback;
+
+  const handleStatusChange = async (
+    booking: BookingRecord,
+    nextStatus: BookingStatus,
+  ) => {
+    setUpdatingId(booking.id);
     setError(null);
     try {
-      await updateBookingStatus(id, nextStatus);
+      await updateBookingStatus(booking, nextStatus, isAdminView);
       setBookings((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, status: nextStatus } : item)),
+        prev.map((item) =>
+          item.id === booking.id ? { ...item, status: nextStatus } : item,
+        ),
       );
-    } catch {
-      setError(t.booking.errorGeneric);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'SLOT_ALREADY_BOOKED') {
+        setError(t.drawer.slotConflictRestore);
+      } else {
+        setError(t.booking.errorGeneric);
+      }
     } finally {
       setUpdatingId(null);
     }
@@ -122,26 +152,29 @@ export function BookingsDrawer({
     }
   };
 
+  const filterTabs: Array<{ id: 'all' | BookingStatus; label: string }> = [
+    { id: 'all', label: t.drawer.statusAll },
+    { id: 'confirmed', label: t.drawer.statusConfirmed },
+    { id: 'completed', label: t.drawer.statusCompleted },
+    { id: 'cancelled', label: t.drawer.statusCancelled },
+  ];
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label={mode === 'admin' ? t.drawer.titleAdmin : t.drawer.titleClient}
+      aria-label={isAdminView ? t.drawer.titleAdmin : t.drawer.titleClient}
     >
       <div className="flex-1" onClick={onClose} aria-hidden="true" />
       <div className="w-full max-w-md bg-white h-full border-s border-slate-200 flex flex-col">
         <div className="px-6 py-5 border-b border-slate-200 flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
-              {mode === 'admin' && adminActive
-                ? t.drawer.titleAdmin
-                : t.drawer.titleClient}
+              {isAdminView ? t.drawer.titleAdmin : t.drawer.titleClient}
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              {mode === 'admin' && adminActive
-                ? t.drawer.subtitleAdmin
-                : t.drawer.subtitleClient}
+              {isAdminView ? t.drawer.subtitleAdmin : t.drawer.subtitleClient}
             </p>
           </div>
           <button
@@ -154,8 +187,7 @@ export function BookingsDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          {/* Auth block */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {!user ? (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
               <p className="text-xs text-slate-600 leading-relaxed">
@@ -190,13 +222,58 @@ export function BookingsDrawer({
             </div>
           )}
 
+          {/* Search, status filter tabs & CSV export for studio admins */}
+          {user && isAdminView && bookings.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search
+                    className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t.drawer.searchPlaceholder}
+                    className="w-full ps-9 pe-3 py-2 text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => exportBookingsToCsv(filteredBookings)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{t.drawer.exportCsvBtn}</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto">
+                {filterTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.id)}
+                    className={`flex-1 px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer nexus-subtle-fade ${
+                      statusFilter === tab.id
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {error && (
             <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
               {error}
             </p>
           )}
 
-          {/* Synced Firestore Bookings */}
           {user && (
             <div>
               {loading ? (
@@ -204,11 +281,11 @@ export function BookingsDrawer({
                   <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                   <span>{t.drawer.loadingState}</span>
                 </div>
-              ) : bookings.length === 0 ? (
+              ) : filteredBookings.length === 0 ? (
                 <p className="text-sm text-slate-500 py-4">{t.drawer.emptyState}</p>
               ) : (
                 <ul className="space-y-3">
-                  {bookings.map((booking) => (
+                  {filteredBookings.map((booking) => (
                     <li
                       key={booking.id}
                       className="p-4 rounded-xl border border-slate-200 bg-white space-y-2.5"
@@ -224,11 +301,11 @@ export function BookingsDrawer({
 
                       <div>
                         <p className="text-sm font-semibold text-slate-900">
-                          {booking.serviceName}
+                          {getLocalizedServiceName(booking.serviceId, booking.serviceName)}
                         </p>
                         <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
                           {formatDateLong(booking.date, lang)} ·{' '}
-                          {formatTimeDisplay(booking.time, lang)}
+                          {formatTimeDisplay(booking.time, lang)} PT
                         </p>
                       </div>
 
@@ -242,14 +319,14 @@ export function BookingsDrawer({
                       </div>
 
                       <div className="flex items-center gap-2 pt-2">
-                        {mode === 'admin' && adminActive && (
+                        {isAdminView && (
                           <>
                             {booking.status !== 'completed' && (
                               <button
                                 type="button"
                                 disabled={updatingId === booking.id}
                                 onClick={() =>
-                                  void handleStatusChange(booking.id, 'completed')
+                                  void handleStatusChange(booking, 'completed')
                                 }
                                 className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md cursor-pointer"
                               >
@@ -261,7 +338,7 @@ export function BookingsDrawer({
                                 type="button"
                                 disabled={updatingId === booking.id}
                                 onClick={() =>
-                                  void handleStatusChange(booking.id, 'confirmed')
+                                  void handleStatusChange(booking, 'confirmed')
                                 }
                                 className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
                               >
@@ -275,7 +352,7 @@ export function BookingsDrawer({
                             type="button"
                             disabled={updatingId === booking.id}
                             onClick={() =>
-                              void handleStatusChange(booking.id, 'cancelled')
+                              void handleStatusChange(booking, 'cancelled')
                             }
                             className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md cursor-pointer"
                           >
@@ -290,7 +367,6 @@ export function BookingsDrawer({
             </div>
           )}
 
-          {/* Local device history for instant guest lookup */}
           {localHistory.length > 0 && (
             <div className="pt-2 border-t border-slate-100">
               <p className="text-xs font-medium text-slate-500 mb-3">
@@ -311,11 +387,11 @@ export function BookingsDrawer({
                       </span>
                     </div>
                     <p className="text-sm font-medium text-slate-900">
-                      {item.serviceName}
+                      {getLocalizedServiceName(item.serviceId, item.serviceName)}
                     </p>
                     <p className="text-slate-600 tabular-nums">
                       {formatDateLong(item.date, lang)} ·{' '}
-                      {formatTimeDisplay(item.time, lang)}
+                      {formatTimeDisplay(item.time, lang)} PT
                     </p>
                   </li>
                 ))}

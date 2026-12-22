@@ -306,6 +306,171 @@ export const AVAILABLE_TIME_SLOTS = [
   '16:30',
 ] as const;
 
+export interface TimezoneOption {
+  id: string;
+  label: Record<Language, string>;
+  short: string;
+  offsetHoursFromPT: number;
+}
+
+export const TIMEZONE_OPTIONS: TimezoneOption[] = [
+  {
+    id: 'PT',
+    label: { en: 'Pacific Time (PT)', ar: 'توقيت المحيط الهادئ (PT)' },
+    short: 'PT',
+    offsetHoursFromPT: 0,
+  },
+  {
+    id: 'ET',
+    label: { en: 'Eastern Time (ET)', ar: 'التوقيت الشرقي (ET)' },
+    short: 'ET',
+    offsetHoursFromPT: 3,
+  },
+  {
+    id: 'GMT',
+    label: { en: 'London (GMT)', ar: 'لندن (GMT)' },
+    short: 'GMT',
+    offsetHoursFromPT: 8,
+  },
+  {
+    id: 'EET',
+    label: { en: 'Cairo (EET)', ar: 'القاهرة (EET)' },
+    short: 'EET',
+    offsetHoursFromPT: 10,
+  },
+  {
+    id: 'AST',
+    label: { en: 'Riyadh (AST)', ar: 'الرياض (AST)' },
+    short: 'AST',
+    offsetHoursFromPT: 11,
+  },
+];
+
+export function formatSlotForTimezone(
+  time24PT: string,
+  timezoneId: string,
+  lang: Language,
+): string {
+  const tz = TIMEZONE_OPTIONS.find((item) => item.id === timezoneId) ?? TIMEZONE_OPTIONS[0];
+  const [hourStr, minStr] = time24PT.split(':');
+  const totalMinutes = Number(hourStr) * 60 + Number(minStr) + tz.offsetHoursFromPT * 60;
+  const wrappedMinutes = ((totalMinutes % 1440) + 1440) % 1440;
+  const hour = Math.floor(wrappedMinutes / 60);
+  const min = String(wrappedMinutes % 60).padStart(2, '0');
+  const dayOffset = totalMinutes >= 1440 ? (lang === 'ar' ? ' (+1 يوم)' : ' (+1d)') : '';
+  const period = hour >= 12 ? (lang === 'ar' ? 'م' : 'PM') : lang === 'ar' ? 'ص' : 'AM';
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${hour12}:${min} ${period}${dayOffset}`;
+}
+
+export interface ProcessStep {
+  number: string;
+  title: Record<Language, string>;
+  duration: Record<Language, string>;
+  description: Record<Language, string>;
+}
+
+export const PROCESS_STEPS: ProcessStep[] = [
+  {
+    number: '01',
+    title: {
+      en: 'Discovery & Alignment',
+      ar: 'الاستكشاف ومواءمة الأهداف',
+    },
+    duration: {
+      en: 'Day 1',
+      ar: 'اليوم الأول',
+    },
+    description: {
+      en: 'We review your audience, funnel metrics, and positioning so every creative and media decision starts from shared facts.',
+      ar: 'نراجع جمهورك المستهدف ومؤشرات الأداء والتموضع الحالي لتنطلق كل القرارات الإبداعية والإعلامية من بيانات واضحة.',
+    },
+  },
+  {
+    number: '02',
+    title: {
+      en: 'Focused Strategy Sprint',
+      ar: 'سبرنت التخطيط والتصميم',
+    },
+    duration: {
+      en: 'Week 1–2',
+      ar: 'الأسبوع 1–2',
+    },
+    description: {
+      en: 'Senior strategists and designers craft your brand system, landing architecture, and campaign plan with calm weekly checkpoints.',
+      ar: 'يعمل فريقنا الأول على بناء نظام الهوية ومخططات صفحات الهبوط وخطة الحملات مع نقاط متابعة أسبوعية منظمة.',
+    },
+  },
+  {
+    number: '03',
+    title: {
+      en: 'Launch & Live Optimization',
+      ar: 'الإطلاق والتحسين المستمر',
+    },
+    duration: {
+      en: 'Week 3–6',
+      ar: 'الأسبوع 3–6',
+    },
+    description: {
+      en: 'We ship assets, instrument conversion tracking, and refine creative and spend against qualified pipeline outcomes.',
+      ar: 'نطلق الأصول ونربط قياس التحويلات ونواصل تحسين الإعلانات والإنفاق بناءً على النتائج الحقيقية للعملاء المؤهلين.',
+    },
+  },
+];
+
+export interface FaqItem {
+  id: string;
+  question: Record<Language, string>;
+  answer: Record<Language, string>;
+}
+
+export const FAQ_ITEMS: FaqItem[] = [
+  {
+    id: 'discovery',
+    question: {
+      en: 'What happens during the complimentary discovery call?',
+      ar: 'ماذا يحدث خلال جلسة الاستكشاف المجانية؟',
+    },
+    answer: {
+      en: 'A senior partner spends 30 minutes reviewing your current brand, acquisition channels, and 90-day goals. You leave with actionable notes and a clear scope estimate—never a generic sales pitch.',
+      ar: 'يمضي أحد الشركاء الأوائل 30 دقيقة لمراجعة هويتك الحالية وقنوات الاستحواذ وأهداف الـ 90 يومًا. تخرج بملاحظات عملية وتقدير واضح لنطاق العمل دون عروض بيع تقليدية.',
+    },
+  },
+  {
+    id: 'reschedule',
+    question: {
+      en: 'Can I reschedule or cancel my booked appointment?',
+      ar: 'هل يمكنني تعديل موعدي أو إلغاؤه لاحقًا؟',
+    },
+    answer: {
+      en: 'Yes. Signed-in clients can cancel directly from My Bookings at least 24 hours before the session, and we are happy to move your slot to another weekday at no fee.',
+      ar: 'نعم. يمكن للعملاء المسجلين إلغاء الحجز مباشرة من قسم «مواعيدي» قبل 24 ساعة من الجلسة، ويسعدنا نقل الموعد إلى أي يوم عمل آخر دون رسوم.',
+    },
+  },
+  {
+    id: 'payment',
+    question: {
+      en: 'Is payment required when reserving a paid package online?',
+      ar: 'هل يُطلب الدفع الإلكتروني عند حجز باقة مدفوعة؟',
+    },
+    answer: {
+      en: 'No card is charged during scheduling. Your calendar slot locks instantly, and we issue a transparent invoice after confirming final deliverables during kickoff.',
+      ar: 'لا يُطلب إدخال بطاقة دفع عند الحجز. يتم تثبيت موعدك فورًا في التقويم، ثم نرسل فاتورة واضحة بعد تأكيد المخرجات النهائية في جلسة الانطلاق.',
+    },
+  },
+  {
+    id: 'timezones',
+    question: {
+      en: 'Do you work with teams outside North America?',
+      ar: 'هل تتعاونون مع فرق خارج أمريكا الشمالية؟',
+    },
+    answer: {
+      en: 'Yes—more than half of our partners operate across Europe and the Middle East. Use the timezone toggle in Step 2 to view session times in London, Cairo, or Riyadh.',
+      ar: 'نعم، يعمل أكثر من نصف شركائنا من أوروبا والشرق الأوسط. استخدم محدد المنطقة الزمنية في الخطوة الثانية لعرض المواعيد بتوقيت لندن أو القاهرة أو الرياض.',
+    },
+  },
+];
+
 export function formatTimeDisplay(time24: string, lang: Language): string {
   const [hourStr, minStr] = time24.split(':');
   const hour = Number(hourStr);
@@ -400,6 +565,72 @@ export function downloadIcsFile(params: {
   const link = document.createElement('a');
   link.href = url;
   link.download = `nexus-studio-${params.bookingCode}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function exportBookingsToCsv(
+  rows: Array<{
+    bookingCode: string;
+    serviceName: string;
+    date: string;
+    time: string;
+    clientName: string;
+    clientEmail: string;
+    company: string;
+    phone: string;
+    priceUsd: number;
+    status: string;
+  }>,
+): void {
+  const escapeCsv = (val: string | number) => {
+    const str = String(val ?? '');
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const headers = [
+    'Reference',
+    'Service',
+    'Date',
+    'Time (PT)',
+    'Client Name',
+    'Email',
+    'Company',
+    'Phone',
+    'Fee (USD)',
+    'Status',
+  ];
+
+  const csvLines = [
+    headers.join(','),
+    ...rows.map((r) =>
+      [
+        r.bookingCode,
+        r.serviceName,
+        r.date,
+        r.time,
+        r.clientName,
+        r.clientEmail,
+        r.company,
+        r.phone,
+        r.priceUsd,
+        r.status,
+      ]
+        .map(escapeCsv)
+        .join(','),
+    ),
+  ];
+
+  const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `nexus-studio-bookings-${toDateKey(new Date())}.csv`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
